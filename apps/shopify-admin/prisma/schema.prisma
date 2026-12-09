@@ -50,3 +50,73 @@ model RateLimitBucket {
   @@id([shop, action])
   @@index([expiresAt])
 }
+
+model PushSubscription {
+  id              String   @id @default(cuid())
+  token           String   @unique
+  platform        String   @default("web")
+  anonymousId     String?
+  customerId      String?
+  transactional   Boolean  @default(true)
+  marketing       Boolean  @default(true)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([anonymousId])
+  @@index([customerId])
+  @@index([active])
+}
+
+model PushDeliveryLog {
+  id             String   @id @default(cuid())
+  type           String
+  topic          String?
+  subscriptionId String?
+  token          String?
+  status         String
+  errorCode      String?
+  webhookId      String?
+  createdAt      DateTime @default(now())
+
+  @@unique([topic, webhookId])
+  @@index([subscriptionId])
+  @@index([createdAt])
+}
+
+model LogisticsShipment {
+  id                    String    @id @default(cuid())
+  shop                  String
+  shopifyOrderId        String
+  orderNumber           String?
+  webhookId             String?
+  status                String    @default("pending")
+  orderSnapshot         Json?
+  leaseUntil            DateTime?
+  attempts              Int       @default(0)
+  paymentMethod         String?
+  shiprocketOrderId     String?
+  shiprocketShipmentId  String?
+  selectedCourierId     Int?
+  selectedCourierName   String?
+  selectedCourierRate   Float?
+  selectionReason       String?
+  selectedAt            DateTime?
+  awbNumber             String?
+  trackingUrl           String?
+  labelUrl              String?
+  pickupStatus          String?
+  fulfillmentId         String?
+  errorCode             String?
+  errorMessage          String?
+  missingWeightLineIds  String[]  @default([])
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  shipmentCreatedAt     DateTime?
+  awbAssignedAt         DateTime?
+  fulfillmentUpdatedAt  DateTime?
+
+  @@unique([shop, shopifyOrderId])
+  @@index([status, leaseUntil])
+  @@index([createdAt])
+}

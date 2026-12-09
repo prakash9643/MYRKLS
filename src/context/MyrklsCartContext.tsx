@@ -16,6 +16,7 @@ import {
 import type { ShopifyCart } from '../shopify/types';
 import { trackEcommerceEvent } from '../analytics/analytics';
 import { getCartLine, toCartEcommercePayload } from '../analytics/events';
+import { trackAbandonedCartActivity } from '../firebase/messaging';
 
 export type { CartItem, CartContextType };
 
@@ -84,6 +85,58 @@ const clearStoredCartId = (): void => {
   window.localStorage.removeItem(SHOPIFY_CART_STORAGE_KEY);
 };
 
+const getOrCreateLegacyCartId = (): string => {
+  const key = 'myrkls_legacy_cart_id';
+  const stored = window.localStorage.getItem(key);
+  if (stored) return stored;
+  const cartId = crypto.randomUUID();
+  window.localStorage.setItem(key, cartId);
+  return cartId;
+};
+
+const reportShopifyCartActivity = (cart: ShopifyCart): void => {
+  void trackAbandonedCartActivity({
+    cartId: cart.id,
+    items: cart.lines.map((line) => ({
+      productHandle: line.productHandle,
+      title: line.productTitle,
+      variant: line.variantTitle === 'Default Title' ? null : line.variantTitle,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice.amount,
+      currency: line.unitPrice.currencyCode,
+      imageUrl: line.image?.url ?? null,
+    })),
+  }).catch((error: unknown) => console.warn('Abandoned-cart tracking was not recorded.', error));
+};
+
+const reportClearedCartActivity = (cartId: string): void => {
+  void trackAbandonedCartActivity({ cartId, items: [] }).catch((error: unknown) =>
+    console.warn('Abandoned-cart tracking was not recorded.', error)
+  );
+};
+
+const reportLegacyCartActivity = (items: CartItem[]): void => {
+  let cartId: string;
+  try {
+    cartId = getOrCreateLegacyCartId();
+  } catch (error) {
+    console.warn('Abandoned-cart tracking requires browser storage.', error);
+    return;
+  }
+  void trackAbandonedCartActivity({
+    cartId,
+    items: items.map((item) => ({
+      productHandle: item.productId,
+      title: item.name,
+      variant: item.size ?? null,
+      quantity: item.quantity,
+      unitPrice: String(item.priceNumber),
+      currency: 'INR',
+      imageUrl: item.image || null,
+    })),
+  }).catch((error: unknown) => console.warn('Abandoned-cart tracking was not recorded.', error));
+};
+
 const getCartErrorMessage = (error: unknown): string => {
   if (error instanceof ShopifyCartError) return error.message;
   if (error instanceof ShopifyApiError && error.kind === 'configuration') {
@@ -99,6 +152,7 @@ export const MyrklsCartProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [legacyItems, setLegacyItems] = useState<CartItem[]>(() =>
     isShopifyCart ? [] : readLegacyItems()
   );
+  const legacyItemsRef = useRef(legacyItems);
   const [isOpen, setIsOpen] = useState(false);
   const [shopifyCart, setShopifyCart] = useState<ShopifyCart | null>(null);
   const [isCartLoading, setIsCartLoading] = useState(isShopifyCart);
@@ -109,6 +163,13 @@ export const MyrklsCartProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const restorePromiseRef = useRef<Promise<ShopifyCart | null> | null>(null);
   const mutationInFlightRef = useRef(false);
   const refreshSequenceRef = useRef(0);
+
+  const updateLegacyItems = (update: (items: CartItem[]) => CartItem[]): CartItem[] => {
+    const updated = update(legacyItemsRef.current);
+    legacyItemsRef.current = updated;
+    setLegacyItems(updated);
+    return updated;
+  };
 
   const applyShopifyCart = useCallback((cart: ShopifyCart | null) => {
     shopifyCartRef.current = cart;
@@ -221,6 +282,7 @@ export const MyrklsCartProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         const cart = await operation();
         if (sequence !== refreshSequenceRef.current) return;
         applyShopifyCart(cart);
+        reportShopifyCartActivity(cart);
         try {
           persistCartId(cart.id);
         } catch {
@@ -356,32 +418,27 @@ export const MyrklsCartProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const priceNum = parseInt(product.price.replace(/[^0-9]/g, ''), 10) || 0;
     const finalSize = size || product.size || '30 mL';
     const itemId = `${cleanId}-${finalSize}`;
-    setLegacyItems((previous) => {
-      const existingIndex = previous.findIndex((item) => item.id === itemId);
+    const updatedItems = updateLegacyItems((current) => {
+      const existingIndex = current.findIndex((item) => item.id === itemId);
       if (existingIndex > -1) {
-        const updated = [...previous];
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          quantity: updated[existingIndex].quantity + quantity,
-        };
-        return updated;
+        return current.map((item, index) =>
+          index === existingIndex ? { ...item, quantity: item.quantity + quantity } : item
+        );
       }
-      return [
-        ...previous,
-        {
-          id: itemId,
-          productId: product.id,
-          name: product.name,
-          category: product.category,
-          price: product.price,
-          priceNumber: priceNum,
-          originalPrice: product.originalPrice,
-          image: product.image,
-          size: finalSize,
-          quantity,
-        },
-      ];
+      return [...current, {
+        id: itemId,
+        productId: product.id,
+        name: product.name,
+        category: product.category,
+        price: product.price,
+        priceNumber: priceNum,
+        originalPrice: product.originalPrice,
+        image: product.image,
+        size: finalSize,
+        quantity,
+      }];
     });
+    reportLegacyCartActivity(updatedItems);
     if (openDrawer) setIsOpen(true);
   };
 
@@ -397,12 +454,14 @@ export const MyrklsCartProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return;
     }
     if (quantity <= 0) {
-      setLegacyItems((previous) => previous.filter((item) => item.id !== itemId));
+      const updated = updateLegacyItems((items) => items.filter((item) => item.id !== itemId));
+      reportLegacyCartActivity(updated);
       return;
     }
-    setLegacyItems((previous) =>
-      previous.map((item) => (item.id === itemId ? { ...item, quantity } : item))
+    const updated = updateLegacyItems((items) =>
+      items.map((item) => (item.id === itemId ? { ...item, quantity } : item))
     );
+    reportLegacyCartActivity(updated);
   };
 
   const removeFromCart = (itemId: string) => {
@@ -410,11 +469,14 @@ export const MyrklsCartProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       void removeShopifyCartLine(itemId);
       return;
     }
-    setLegacyItems((previous) => previous.filter((item) => item.id !== itemId));
+    const updated = updateLegacyItems((items) => items.filter((item) => item.id !== itemId));
+    reportLegacyCartActivity(updated);
   };
 
   const clearCart = () => {
     if (isShopifyCart) {
+      const cartId = shopifyCartRef.current?.id || getStoredCartId();
+      if (cartId) reportClearedCartActivity(cartId);
       try {
         clearStoredCartId();
       } catch {
@@ -423,12 +485,15 @@ export const MyrklsCartProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       applyShopifyCart(null);
       return;
     }
-    setLegacyItems([]);
+    updateLegacyItems(() => []);
+    reportLegacyCartActivity([]);
   };
 
   const clearShopifyCart = useCallback(() => {
     if (!isShopifyCart) return;
     try {
+      const cartId = shopifyCartRef.current?.id || getStoredCartId();
+      if (cartId) reportClearedCartActivity(cartId);
       clearStoredCartId();
       applyShopifyCart(null);
       setCartError(null);

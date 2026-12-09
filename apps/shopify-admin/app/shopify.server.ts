@@ -26,4 +26,5 @@ export const {
   authenticate,
   login,
   sessionStorage,
+  unauthenticated,
 } = shopify;

@@ -17,4 +17,7 @@ export default [
     route("settings", "routes/app.settings.tsx"),
   ]),
   route("webhooks/app/:action", "routes/webhooks.app.$action.tsx"),
+  route("api/notifications/subscriptions", "routes/api.notifications.subscriptions.tsx"),
+  route("api/cron/shiprocket", "routes/api.cron.shiprocket.ts"),
+  route("webhooks/notifications/:topic", "routes/webhooks.notifications.$topic.tsx"),
 ];

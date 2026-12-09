@@ -6,6 +6,7 @@ import { formatShopifyMoney } from '../shopify/presentation';
 import { useAnalyticsConsent } from '../analytics/ConsentProvider';
 import { trackEcommerceEvent } from '../analytics/analytics';
 import { toCartEcommercePayload } from '../analytics/events';
+import { requestPushPermission, setAbandonedCartPreference } from '../firebase/messaging';
 
 export interface MyrklsCartDrawerProps {
   onNavigateViewAll?: () => void;
@@ -38,6 +39,8 @@ export const MyrklsCartDrawer: React.FC<MyrklsCartDrawerProps> = ({
 
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
   const [isPreparingCheckout, setIsPreparingCheckout] = useState(false);
+  const [cartRemindersEnabled, setCartRemindersEnabled] = useState(false);
+  const [cartReminderError, setCartReminderError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -54,6 +57,15 @@ export const MyrklsCartDrawer: React.FC<MyrklsCartDrawerProps> = ({
     closeButtonRef.current?.focus();
     return () => previousFocusRef.current?.focus();
   }, [isOpen]);
+
+  useEffect(() => {
+    setCartRemindersEnabled(
+      typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted' &&
+        Boolean(window.localStorage.getItem('myrkls_fcm_subscription_id')) &&
+        window.localStorage.getItem('myrkls_abandoned_cart_opted_out') !== 'true'
+    );
+  }, []);
 
   useEffect(() => {
     if (!isOpen) {
@@ -147,6 +159,32 @@ export const MyrklsCartDrawer: React.FC<MyrklsCartDrawerProps> = ({
 
   const handleContinueShopping = () => {
     closeCart();
+  };
+
+  const handleCartReminderClick = async () => {
+    setCartReminderError(null);
+    try {
+      if (cartRemindersEnabled) {
+        await setAbandonedCartPreference(false);
+        setCartRemindersEnabled(false);
+        return;
+      }
+      const permission = await requestPushPermission();
+      if (permission !== 'granted') {
+        setCartReminderError(
+          permission === 'denied'
+            ? 'Allow notifications in your browser settings to enable cart reminders.'
+            : 'Notification permission was not granted.'
+        );
+        return;
+      }
+      await setAbandonedCartPreference(true);
+      setCartRemindersEnabled(true);
+    } catch (error) {
+      setCartReminderError(
+        error instanceof Error ? error.message : 'Cart reminders could not be updated.'
+      );
+    }
   };
 
   const handleExplore = () => {
@@ -393,6 +431,20 @@ export const MyrklsCartDrawer: React.FC<MyrklsCartDrawerProps> = ({
           {/* ======================================================== */}
           {items.length > 0 && (
             <div className="p-4 sm:p-5 bg-white border-t border-[#E5E0D8] shrink-0 space-y-3">
+              <div>
+                <button
+                  type="button"
+                  onClick={() => void handleCartReminderClick()}
+                  className="w-full border border-[#DDD8D0] px-3 py-2 text-[10px] font-sans font-bold tracking-[0.12em] uppercase text-[#333333] hover:border-[#FF5A1F] hover:text-[#FF5A1F] transition-colors"
+                >
+                  {cartRemindersEnabled ? 'TURN OFF CART REMINDERS' : 'ENABLE CART REMINDERS'}
+                </button>
+                {cartReminderError && (
+                  <p role="alert" className="mt-1 text-[10px] leading-relaxed text-[#8F382E]">
+                    {cartReminderError}
+                  </p>
+                )}
+              </div>
               {/* Subtotal Row */}
               <div className="flex items-baseline justify-between">
                 <div>

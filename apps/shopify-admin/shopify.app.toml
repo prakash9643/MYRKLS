@@ -10,7 +10,7 @@ include_config_on_deploy = true
 automatically_update_urls_on_dev = true
 
 [access_scopes]
-scopes = "read_products"
+scopes = "read_products,read_orders,read_merchant_managed_fulfillment_orders,write_merchant_managed_fulfillment_orders"
 
 [webhooks]
 api_version = "2026-10"
@@ -22,6 +22,18 @@ api_version = "2026-10"
   [[webhooks.subscriptions]]
   uri = "/webhooks/app/scopes_update"
   topics = ["app/scopes_update"]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/notifications/orders_create"
+  topics = ["orders/create"]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/notifications/orders_fulfilled"
+  topics = ["orders/fulfilled"]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/notifications/refunds_create"
+  topics = ["refunds/create"]
 
 [auth]
 redirect_urls = [

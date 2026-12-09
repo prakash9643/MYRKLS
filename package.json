@@ -12,6 +12,8 @@
     "preview": "vite preview",
     "test": "node scripts/verify_flows.cjs",
     "test:shopify": "node scripts/verify_shopify.cjs && node scripts/verify_shopify_cart.cjs && node scripts/verify_customer_account.cjs && node scripts/verify_phase7.cjs && node scripts/verify_analytics.cjs",
+    "build:firebase": "npm --prefix functions run build",
+    "test:firebase": "npm --prefix functions test",
     "test:cms-schema": "node --experimental-strip-types scripts/verify_shopify_cms_schema.ts",
     "typecheck:cms": "tsc --noEmit -p tsconfig.cms.json",
     "cms:schema:check": "node --experimental-strip-types scripts/shopify-cms-schema-check.ts",
@@ -20,6 +22,7 @@
     "test:phase9": "node scripts/verify_phase9.cjs"
   },
   "dependencies": {
+    "firebase": "^13.4.0",
     "framer-motion": "^11.11.11",
     "lenis": "^1.3.26",
     "lucide-react": "^0.454.0",
