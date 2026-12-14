@@ -1,167 +1,117 @@
-import React, { useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ArrowRight } from "lucide-react";
 
-interface SciencePillar {
-  id: string;
-  number: string;
-  title: string;
-  desc: string;
-  image: string;
-}
+type PhilosophyItem = {
+	num: string;
+	title: string;
+	desc: string;
+};
 
-const pillars: SciencePillar[] = [
-  {
-    id: 'active-intelligence',
-    number: '01 / SCIENCE',
-    title: 'ACTIVE INTELLIGENCE',
-    desc: 'Globally sourced technologies, selected for a reason.',
-    image: '/myrkls-sec3-active-intelligence.webp',
-  },
-  {
-    id: 'precision-chemistry',
-    number: '02 / SCIENCE',
-    title: 'PRECISION CHEMISTRY',
-    desc: 'Multiple actives. Thoughtfully combined.',
-    image: '/myrkls-sec3-active-intelligence.webp',
-  },
-  {
-    id: 'skin-longevity',
-    number: '03 / SCIENCE',
-    title: 'SKIN LONGEVITY',
-    desc: 'Science-led care for renewal, recovery and protection.',
-    image: '/myrkls-sec3-active-intelligence.webp',
-  },
+type FormulationPhilosophyProps = {
+	/** Optional image for the right-hand media panel. */
+	imageSrc?: string;
+	/** Destination of the "Explore our science" button. */
+	ctaHref?: string;
+};
+
+const items: PhilosophyItem[] = [
+	{
+		num: "01",
+		title: "Active Intelligence",
+		desc: "Globally sourced technologies, selected for a reason.",
+	},
+	{
+		num: "02",
+		title: "Precision Chemistry",
+		desc: "Multiple actives. Thoughtfully combined.",
+	},
+	{
+		num: "03",
+		title: "Skin Longevity",
+		desc: "Science-led care for renewal, recovery and protection.",
+	},
 ];
 
-export const MyrklsScienceSection: React.FC = () => {
-  const [activePillar, setActivePillar] = useState(0);
+export function MyrklsScienceSection({
+	imageSrc,
+	ctaHref = "#science",
+}: FormulationPhilosophyProps) {
+	return (
+		<section className="font-sans px-4 py-6 md:px-[2.5%] md:py-8">
 
-  return (
-    <section
-      id="about-us"
-      aria-label="Science and Molecules"
-      className="w-full my-12 md:my-24 select-none bg-[#07130B] scroll-mt-24"
-    >
-      <div id="our-formulation-philosophy" className="sr-only" />
-      {/* Container: h-auto on mobile, fixed 720px on desktop */}
-      <div className="w-full h-auto md:h-[720px] rounded-none overflow-hidden relative shadow-[0_20px_60px_rgba(11,23,16,0.18)]">
-        {/* Background Image: Desktop only full-bleed edge-to-edge */}
-        <div className="hidden md:block absolute inset-0 w-full h-full pointer-events-none">
-          <img
-            src="/myrkls-sec3-bg-full.webp"
-            alt="MYRKLS Molecular Science Background"
-            className="w-full h-full object-cover select-none"
-          />
-          {/* Desktop subtle dark gradient overlay */}
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                'linear-gradient(to right, rgba(6, 14, 10, 0.94) 0%, rgba(6, 14, 10, 0.78) 50%, rgba(6, 14, 10, 0.2) 100%)',
-            }}
-          />
-        </div>
+			<div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-3 lg:grid-cols-2">
+				{/* Left column */}
+				<div className="flex flex-col gap-3">
+					{/* Headline card */}
+					<div className="rounded-3xl bg-[#FAF9F7] p-5 shadow-[0_12px_32px_rgba(28,41,25,0.12)] transition-shadow duration-300 hover:shadow-[0_16px_40px_rgba(28,41,25,0.16)] md:px-6 md:py-6">
+						<p className="text-[15px] font-semibold uppercase tracking-tight text-[#1C2919]">
+							Our formulation philosophy
+						</p>
+						<h2 className="font-sans mt-2 text-[clamp(34px,3.6vw,56px)] font-bold uppercase leading-[1.03] tracking-[-0.02em] text-[#1C2919]">
+							Not magic.
+							<br />
+							Just molecules.
+						</h2>
+						<p className="mt-3 text-[14px] text-[#495447] sm:text-[15px]">
+							Advanced chemistry. Global innovation.
+							Formulated with purpose.
+						</p>
+					</div>
 
-        {/* Flush Split Layout: 1:1 image on mobile (<768px), 50/50 split on desktop (>=768px) */}
-        <div className="relative z-10 w-full h-full flex flex-col md:flex-row items-stretch p-0">
-          
-          {/* Content Column: Hidden on mobile (<768px), Left side on desktop (>=768px) */}
-          <div className="hidden md:flex md:w-1/2 md:h-full flex-col justify-between md:py-14 md:pl-12 md:pl-20 md:pr-12">
-            
-            {/* Header Block */}
-            <div>
-              <p className="text-[11px] font-medium tracking-[0.2em] text-[#A5CBAE] uppercase mb-2.5 drop-shadow-sm">
-                OUR FORMULATION PHILOSOPHY
-              </p>
-              <h2 className="text-[34px] font-normal text-white leading-[1.12] tracking-[-0.03em] uppercase drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
-                NOT MAGIC.<br />
-                <span className="text-[#A5CBAE]">JUST MOLECULES.</span>
-              </h2>
-              <p className="text-[13.5px] text-[#D2E2D6] font-normal leading-relaxed mt-2.5 drop-shadow-sm">
-                Advanced chemistry. Global innovation. Formulated with purpose.
-              </p>
-            </div>
+					{/* List card */}
+					<ul className="rounded-3xl bg-[#FAF9F7] px-5 py-4 shadow-[0_12px_32px_rgba(28,41,25,0.12)] transition-shadow duration-300 hover:shadow-[0_16px_40px_rgba(28,41,25,0.16)] md:px-6">
+						{items.map((item, i) => (
+							<li
+								key={item.num}
+								className={`flex gap-4 py-3 ${
+									i !== items.length - 1
+										? "border-b border-[#DFE0DA]"
+										: ""
+								} ${i === 0 ? "pt-2" : ""} ${
+									i === items.length - 1
+										? "pb-2"
+										: ""
+								}`}
+							>
+								<span className="font-sans w-8 shrink-0 text-[27px] leading-none text-[#5B6546]">
+									{item.num}
+								</span>
+								<div>
+									<p className="font-sans text-[14px] uppercase leading-none text-[#7C846B]">
+										/ Science
+									</p>
+									<h3 className="mt-1 text-[16px] font-bold uppercase leading-tight tracking-tight text-[#1C2919]">
+										{item.title}
+									</h3>
+									<p className="mt-0.5 text-[13px] text-[#495447]">
+										{item.desc}
+									</p>
+								</div>
+							</li>
+						))}
+					</ul>
+				</div>
 
-            {/* Science Rows: Desktop Interactive Pillars (>=768px) */}
-            <div className="space-y-3 my-auto py-2">
-              {pillars.map((pillar, idx) => {
-                const isActive = activePillar === idx;
-                return (
-                  <div
-                    key={pillar.id}
-                    onClick={() => setActivePillar(idx)}
-                    className={`group cursor-pointer rounded-none p-3 transition-all duration-200 border ${
-                      isActive
-                        ? 'bg-white/[0.12] border-white/25 shadow-sm backdrop-blur-md'
-                        : 'bg-white/[0.04] border-white/10 hover:bg-white/[0.08] hover:border-white/20'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`text-[10px] font-sans font-bold tracking-wider uppercase transition-colors ${
-                              isActive ? 'text-[#A5CBAE]' : 'text-white/60 group-hover:text-white/80'
-                            }`}
-                          >
-                            {pillar.number}
-                          </span>
-                          {isActive && (
-                            <span className="w-1.5 h-1.5 rounded-none bg-[#A5CBAE] animate-pulse" />
-                          )}
-                        </div>
-                        <h3 className="text-[13px] font-semibold text-white tracking-wide uppercase mt-0.5">
-                          {pillar.title}
-                        </h3>
-                        <p className="text-[11.5px] text-[#C2D6C8] leading-snug mt-0.5">
-                          {pillar.desc}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+				{/* Right media panel */}
+				<div className="relative min-h-[300px] overflow-hidden rounded-3xl bg-[#D2D4D1] shadow-[0_12px_32px_rgba(28,41,25,0.12)] transition-shadow duration-300 hover:shadow-[0_16px_40px_rgba(28,41,25,0.16)] sm:min-h-[340px] lg:min-h-0">
+					{imageSrc && (
+						<img
+							src={imageSrc}
+							alt=""
+							className="absolute inset-0 h-full w-full object-cover"
+						/>
+					)}
 
-            {/* CTA Button */}
-            <div>
-              <a
-                href="#our-science"
-                className="inline-flex items-center justify-center h-[46px] min-h-[44px] px-7 rounded-none bg-[#111111] text-white text-[13px] font-medium tracking-tight hover:bg-[#FF5A2A] transition-all duration-200 shadow-[0_4px_16px_rgba(0,0,0,0.25)] gap-2 group focus:outline-none focus:ring-2 focus:ring-[#FF5A2A] focus:ring-offset-2"
-              >
-                <span>EXPLORE OUR SCIENCE</span>
-                <span className="text-[13px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
-                  →
-                </span>
-              </a>
-            </div>
-          </div>
-
-          {/* Molecular Image: 1:1 Aspect Ratio on mobile, Right half on desktop */}
-          <div className="w-full aspect-square md:aspect-auto md:w-1/2 md:h-full relative overflow-hidden md:border-l border-white/10 bg-[#E9F3EC]">
-            <motion.div
-              key={pillars[activePillar].id}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.35 }}
-              className="w-full h-full relative"
-            >
-              <img
-                src={pillars[activePillar].image}
-                alt={pillars[activePillar].title}
-                className="w-full h-full object-cover object-center select-none"
-              />
-
-              {/* Floating Outlined Diagonal Arrow Badge (Desktop only) */}
-              <div className="hidden md:flex absolute right-5 bottom-5 w-9 h-9 rounded-none border border-black/10 bg-white/85 backdrop-blur-md items-center justify-center text-[#111111] shadow-md hover:bg-[#FF5A2A] hover:text-white transition-all">
-                <ArrowUpRight size={15} strokeWidth={2} />
-              </div>
-            </motion.div>
-          </div>
-
-        </div>
-      </div>
-    </section>
-  );
-};
+					<a
+						href={ctaHref}
+						className="group absolute bottom-3 right-3 flex items-center gap-4 rounded-xl bg-[#F4F0E5] p-1 pl-4 text-[13px] font-semibold uppercase tracking-tight text-[#1C2919] shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5A1F] focus-visible:ring-offset-2 sm:bottom-4 sm:right-4"
+					>
+						Explore our science
+						<span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1C2919] text-white transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-[#FF5A1F]">
+							<ArrowRight size={18} strokeWidth={2.5} />
+						</span>
+					</a>
+				</div>
+			</div>
+		</section>
+	);
+}

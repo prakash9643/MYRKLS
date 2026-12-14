@@ -1,477 +1,148 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { ArrowLeft, ArrowRight, Volume2, VolumeX, Film, Play } from 'lucide-react';
-import { getProductById } from '../../data/products';
-import type { MyrklsProductDetail } from '../../types';
+import { Instagram } from "lucide-react";
 
-export interface ReelItem {
-  id: string;
-  productId: string;
-  productName: string;
-  category: string;
-  price: string;
-  originalPrice?: string;
-  image: string;
-  fallbackImage?: string;
-  videoUrl?: string; // Ready for user to drop in MP4/WebM video
-  posterImage?: string;
-  reelTag?: string;
-  headline?: string;
-}
-
-/**
- * Automatically calculates discount percentage from price and originalPrice.
- * If originalPrice is missing or <= price, hasDiscount is false.
- */
-export function computeDiscount(
-  priceStr: string,
-  originalPriceStr?: string
-): {
-  discountPercent: number;
-  discountText: string;
-  hasDiscount: boolean;
-} {
-  if (!originalPriceStr) {
-    return { discountPercent: 0, discountText: '', hasDiscount: false };
-  }
-  const price = parseInt(priceStr.replace(/[^0-9]/g, ''), 10);
-  const orig = parseInt(originalPriceStr.replace(/[^0-9]/g, ''), 10);
-  if (isNaN(price) || isNaN(orig) || orig <= price) {
-    return { discountPercent: 0, discountText: '', hasDiscount: false };
-  }
-  const percent = Math.round(((orig - price) / orig) * 100);
-  return {
-    discountPercent: percent,
-    discountText: `${percent}% OFF`,
-    hasDiscount: percent > 0,
-  };
-}
-
-/**
- * Builds master reel catalog using official MYRKLS product data
- */
-export function getMasterReels(): ReelItem[] {
-  const getProd = (id: string): MyrklsProductDetail | undefined => getProductById(id);
-
-  const pIncarnation = getProd('incarnation');
-  const pSentinel = getProd('sentinel');
-  const pAwakening = getProd('awakening');
-  const pRestoration = getProd('restoration');
-  const pVision = getProd('vision');
-  const pRebirth = getProd('rebirth');
-  const pEternity = getProd('eternity');
-
-  return [
-    {
-      id: 'reel-incarnation',
-      productId: 'incarnation',
-      productName: 'Skin Renewal Serum',
-      category: pIncarnation?.category || 'SERUMS',
-      price: pIncarnation?.price || '₹1,499',
-      originalPrice: pIncarnation?.originalPrice || '₹1,799',
-      image: '/myrkls-hero-incarnation-pristine.webp',
-      fallbackImage: '/myrkls-prod-incarnation-dew.webp',
-      reelTag: 'NIGHT RITUAL',
-      headline: '0.1% Retinal Transformation',
-    },
-    {
-      id: 'reel-sentinel',
-      productId: 'sentinel',
-      productName: 'Advanced Aqua Sunscreen',
-      category: pSentinel?.category || 'SUN PROTECTION',
-      price: pSentinel?.price || '₹1,399',
-      originalPrice: pSentinel?.originalPrice || '₹1,649',
-      image: '/myrkls-prod-sentinel-model.webp',
-      fallbackImage: '/myrkls-sec6-sentinel-sunscreen.jpg',
-      reelTag: 'UV DEFENSE',
-      headline: 'Zero White Cast Aqua Fluid',
-    },
-    {
-      id: 'reel-awakening',
-      productId: 'awakening',
-      productName: 'Performance Gel Cleanser',
-      category: pAwakening?.category || 'CLEANSERS',
-      price: pAwakening?.price || '₹1,299',
-      originalPrice: pAwakening?.originalPrice || '₹1,499',
-      image: '/myrkls-hero-awakening-pristine.webp',
-      fallbackImage: '/myrkls-prod-awakening-dew.webp',
-      reelTag: 'STEP 01 WET',
-      headline: 'Low-pH Amino Purification',
-    },
-    {
-      id: 'reel-restoration',
-      productId: 'restoration',
-      productName: 'Pigment Repair Cream',
-      category: pRestoration?.category || 'CREAMS',
-      price: pRestoration?.price || '₹1,349',
-      originalPrice: pRestoration?.originalPrice || '₹1,599',
-      image: '/myrkls-prod-restoration-model.webp',
-      fallbackImage: '/myrkls-prod-restoration-dark.webp',
-      reelTag: 'LIPID SEAL',
-      headline: 'Squalane Plumping Cream',
-    },
-    {
-      id: 'reel-vision',
-      productId: 'vision',
-      productName: 'Pigment Correct Serum',
-      category: pVision?.category || 'SERUMS',
-      price: pVision?.price || '₹1,449',
-      originalPrice: pVision?.originalPrice || '₹1,799',
-      image: '/myrkls-prod-vision-dew.webp',
-      fallbackImage: '/myrkls-card-vision.png',
-      reelTag: 'TONE CORRECTION',
-      headline: 'SymWhite 377 Dark Spot Pathway',
-    },
-    {
-      id: 'reel-rebirth',
-      productId: 'rebirth',
-      productName: 'Korean Recovery Serum',
-      category: pRebirth?.category || 'SERUMS',
-      price: pRebirth?.price || '₹1,599',
-      originalPrice: pRebirth?.originalPrice || '₹1,899',
-      image: '/myrkls-prod-rebirth-dew.webp',
-      fallbackImage: '/myrkls-card-rebirth.png',
-      reelTag: 'BIOTECH CALM',
-      headline: 'Ectoin Extremolyte Recovery',
-    },
-    {
-      id: 'reel-eternity',
-      productId: 'eternity',
-      productName: 'Advance Longevity Cream',
-      category: pEternity?.category || 'CREAMS',
-      price: pEternity?.price || '₹1,649',
-      originalPrice: pEternity?.originalPrice || '₹1,999',
-      image: '/myrkls-prod-eternity-dew.webp',
-      fallbackImage: '/myrkls-card-eternity.png',
-      reelTag: 'LONGEVITY',
-      headline: 'European Collagen Peptide Matrix',
-    },
-  ];
-}
-
-/**
- * Individual Reel Card: 9:16 aspect ratio, ready for video replacement
- */
-const ReelCard: React.FC<{
-  reel: ReelItem;
-  onNavigate: (productId: string) => void;
-}> = ({ reel, onNavigate }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [isMuted, setIsMuted] = useState(true);
-  const [isPlaying, setIsPlaying] = useState(true);
-
-  // Calculate discount automatically
-  const discount = computeDiscount(reel.price, reel.originalPrice);
-
-  // IntersectionObserver: Pause when out of viewport, play when in viewport
-  useEffect(() => {
-    if (!reel.videoUrl || !videoRef.current) return;
-    const video = videoRef.current;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            video.play().then(() => setIsPlaying(true)).catch(() => {});
-          } else {
-            video.pause();
-            setIsPlaying(false);
-          }
-        });
-      },
-      { threshold: 0.35 }
-    );
-
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
-    }
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [reel.videoUrl]);
-
-  const toggleMute = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (videoRef.current) {
-      videoRef.current.muted = !isMuted;
-    }
-    setIsMuted(!isMuted);
-  };
-
-  const togglePlay = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!videoRef.current) return;
-    if (videoRef.current.paused) {
-      videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
-    } else {
-      videoRef.current.pause();
-      setIsPlaying(false);
-    }
-  };
-
-  return (
-    <div
-      ref={containerRef}
-      className="relative w-full bg-white overflow-hidden rounded-none border border-[#E5E0D8] group select-none shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
-    >
-      {/* ======================================================== */}
-      {/* 1. MEDIA LAYER: EXACT 9:16 ASPECT RATIO (NO CROPPING)    */}
-      {/* ======================================================== */}
-      <div
-        className="relative w-full aspect-[9/16] bg-[#0E1A14] overflow-hidden cursor-pointer shrink-0"
-        onClick={togglePlay}
-      >
-        {reel.videoUrl ? (
-          <video
-            ref={videoRef}
-            src={reel.videoUrl}
-            poster={reel.posterImage || reel.image}
-            autoPlay
-            loop
-            muted={isMuted}
-            playsInline
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <img
-            src={reel.image}
-            alt={reel.productName}
-            onError={(e) => {
-              const target = e.currentTarget;
-              if (reel.fallbackImage && target.src !== reel.fallbackImage) {
-                target.src = reel.fallbackImage;
-              }
-            }}
-            className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-            loading="lazy"
-            decoding="async"
-          />
-        )}
-
-        {/* Subtle top gradient for high badge legibility */}
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/60 via-black/20 to-transparent pointer-events-none" />
-
-        {/* Top Bar: Reel Tag & Mute Toggle */}
-        <div className="absolute top-0 inset-x-0 z-10 p-2 sm:p-3.5 flex items-center justify-between pointer-events-auto">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="bg-black/75 backdrop-blur-md text-white text-[8px] sm:text-[9px] font-sans font-bold tracking-[0.12em] sm:tracking-[0.16em] uppercase px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-none border border-white/20 flex items-center gap-1">
-              <Film size={10} className="text-[#FF5A1F]" />
-              {reel.reelTag || 'ACTION'}
-            </span>
-          </div>
-
-          {reel.videoUrl && (
-            <button
-              type="button"
-              onClick={toggleMute}
-              aria-label={isMuted ? 'Unmute reel' : 'Mute reel'}
-              className="w-6 h-6 sm:w-7 sm:h-7 bg-black/75 backdrop-blur-md text-white hover:text-[#FF5A1F] border border-white/20 rounded-none flex items-center justify-center cursor-pointer transition-colors"
-            >
-              {isMuted ? <VolumeX size={12} /> : <Volume2 size={12} />}
-            </button>
-          )}
-        </div>
-
-        {/* Play/Pause Overlay indicator when video is paused */}
-        {reel.videoUrl && !isPlaying && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/30 pointer-events-none">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-none bg-black/80 border border-white/30 flex items-center justify-center text-white">
-              <Play size={18} className="fill-white translate-x-0.5" />
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ======================================================== */}
-      {/* 2. DOCKED COMMERCE DRAWER: PRODUCT, PRICE & SHOP NOW     */}
-      {/* ======================================================== */}
-      <div className="relative z-10 p-2.5 sm:p-4 bg-white border-t border-[#E5E0D8] flex flex-col justify-between flex-grow">
-        <div>
-          <button
-            type="button"
-            onClick={() => onNavigate(reel.productId)}
-            className="text-left font-['Syne',sans-serif] text-[12px] sm:text-[15px] font-bold uppercase tracking-tight text-[#133429] hover:text-[#FF5A1F] transition-colors truncate block w-full cursor-pointer leading-snug"
-          >
-            {reel.productName}
-          </button>
-        </div>
-
-        {/* Price Line: Offer Price Highlighted + Strikethrough Original Price */}
-        <div className="mt-1.5 sm:mt-2.5 flex items-baseline gap-1.5 sm:gap-2">
-          <span className="text-[13px] sm:text-[16px] font-bold font-sans text-[#133429]">
-            {reel.price}
-          </span>
-          {discount.hasDiscount && (
-            <span className="text-[11px] sm:text-[12.5px] font-sans text-[#8C9B93] line-through">
-              {reel.originalPrice}
-            </span>
-          )}
-        </div>
-
-        {/* Full-width SHOP NOW -> Button */}
-        <button
-          type="button"
-          onClick={() => onNavigate(reel.productId)}
-          className="w-full mt-2 sm:mt-3 py-2 sm:py-2.5 bg-[#111111] hover:bg-[#FF5A2A] active:scale-[0.99] text-white text-[9.5px] sm:text-[11px] font-sans font-bold tracking-[0.12em] sm:tracking-[0.16em] uppercase rounded-none flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5A2A] focus:ring-offset-2"
-        >
-          <span>SHOP NOW</span>
-          <span>&rarr;</span>
-        </button>
-      </div>
-    </div>
-  );
+type Post = {
+	/** Image URL. Left blank on purpose; fill in per post. */
+	src: string;
+	/** Accessible label for the link (the tiles are decorative images). */
+	label: string;
+	/** Link to the Instagram post. */
+	href: string;
 };
 
-export interface MyrklsProductReelsSectionProps {
-  productId?: string;
-  onNavigateProduct?: (productId: string) => void;
-}
-
-export const MyrklsProductReelsSection: React.FC<MyrklsProductReelsSectionProps> = ({
-  productId = 'incarnation',
-  onNavigateProduct,
-}) => {
-  const sliderRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
-  // Arrange master reels so the current product and its routine partners lead the carousel
-  const allReels = getMasterReels();
-  const sortedReels = React.useMemo(() => {
-    const currentKey = productId.toLowerCase();
-    const primary = allReels.filter((r) => r.productId.toLowerCase() === currentKey);
-    const others = allReels.filter((r) => r.productId.toLowerCase() !== currentKey);
-    return [...primary, ...others];
-  }, [productId]);
-
-  const updateScrollButtons = () => {
-    const el = sliderRef.current;
-    if (!el) return;
-    const { scrollLeft, scrollWidth, clientWidth } = el;
-    setCanScrollLeft(scrollLeft > 10);
-    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
-  };
-
-  useEffect(() => {
-    updateScrollButtons();
-    const el = sliderRef.current;
-    if (el) {
-      el.addEventListener('scroll', updateScrollButtons);
-      window.addEventListener('resize', updateScrollButtons);
-      return () => {
-        el.removeEventListener('scroll', updateScrollButtons);
-        window.removeEventListener('resize', updateScrollButtons);
-      };
-    }
-  }, [sortedReels]);
-
-  const scroll = (direction: 'left' | 'right') => {
-    const el = sliderRef.current;
-    if (!el) return;
-    const firstCard = el.firstElementChild as HTMLElement;
-    const gap = window.innerWidth >= 640 ? 24 : 12;
-    const cardWidth = firstCard ? firstCard.clientWidth + gap : el.clientWidth / 2;
-    // Scroll 2 cards on desktop, 2 cards on mobile
-    const scrollAmount = cardWidth * 2;
-
-    el.scrollBy({
-      left: direction === 'left' ? -scrollAmount : scrollAmount,
-      behavior: 'smooth',
-    });
-  };
-
-  const handleNavigate = (targetProductId: string) => {
-    if (onNavigateProduct) {
-      onNavigateProduct(targetProductId);
-    } else {
-      window.location.hash = `#product/${targetProductId}`;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  return (
-    <section
-      id="product-section-reels"
-      aria-label="Shop the Reels - Myrkls in Motion"
-      className="relative w-full bg-[#FAF9F7] text-[#133429] py-16 sm:py-24 border-b border-[#DDD8D0] select-none"
-    >
-      <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12">
-        {/* ======================================================== */}
-        {/* 1. SECTION HEADER: EYEBROW, HEADING & ARROWS             */}
-        {/* ======================================================== */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-8 sm:pb-10 border-b border-[#E5E0D8]">
-          <div className="max-w-[700px]">
-            <span className="text-[11px] font-sans font-bold tracking-[0.2em] uppercase text-[#FF5A1F] block mb-2">
-              06 / MYRKLS IN MOTION
-            </span>
-            <h2 className="text-[32px] sm:text-[42px] lg:text-[46px] font-bold font-['Syne',sans-serif] tracking-tight text-[#133429] uppercase leading-[1.05]">
-              SEE IT IN ACTION.
-            </h2>
-            <p className="mt-3 text-[14px] sm:text-[15px] text-[#5A6660] font-sans leading-relaxed">
-              Explore real textures, application protocols, and clinical skin finishes in real time.
-            </p>
-          </div>
-
-          {/* Navigation Controls: Left & Right Functional Arrows (Sharp Corners, Ivory/Forest Identity) */}
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => scroll('left')}
-              disabled={!canScrollLeft}
-              aria-label="Previous reels"
-              className={`w-11 h-11 border rounded-none flex items-center justify-center transition-all duration-200 ${
-                canScrollLeft
-                  ? 'border-[#111111] text-[#111111] hover:bg-[#FF5A2A] hover:border-[#FF5A2A] hover:text-white cursor-pointer active:scale-95 focus:outline-none focus:ring-2 focus:ring-[#FF5A2A]'
-                  : 'border-[#DDD8D0] text-[#DDD8D0] opacity-40 cursor-not-allowed'
-              }`}
-            >
-              <ArrowLeft size={16} strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => scroll('right')}
-              disabled={!canScrollRight}
-              aria-label="Next reels"
-              className={`w-11 h-11 border rounded-none flex items-center justify-center transition-all duration-200 ${
-                canScrollRight
-                  ? 'border-[#111111] text-[#111111] hover:bg-[#FF5A2A] hover:border-[#FF5A2A] hover:text-white cursor-pointer active:scale-95 focus:outline-none focus:ring-2 focus:ring-[#FF5A2A]'
-                  : 'border-[#DDD8D0] text-[#DDD8D0] opacity-40 cursor-not-allowed'
-              }`}
-            >
-              <ArrowRight size={16} strokeWidth={2} />
-            </button>
-          </div>
-        </div>
-
-        {/* ======================================================== */}
-        {/* 2. REELS CAROUSEL: 2 CARDS PER VIEW ON MOBILE, 4 ON DESKTOP */}
-        {/* ======================================================== */}
-        <div className="pt-8 sm:pt-10">
-          <div
-            ref={sliderRef}
-            tabIndex={0}
-            role="region"
-            aria-label="Shoppable video reels carousel"
-            className="flex gap-3 sm:gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory scrollbar-none pb-4 focus:outline-none"
-            style={{
-              scrollbarWidth: 'none',
-              msOverflowStyle: 'none',
-            }}
-          >
-            {sortedReels.map((reel) => (
-              <div
-                key={reel.id}
-                className="w-[calc((100%-0.75rem)/2)] sm:w-[calc((100%-1.5rem)/2)] md:w-[calc((100%-2*1.5rem)/3)] lg:w-[calc((100%-3*1.5rem)/4)] shrink-0 snap-start"
-              >
-                <ReelCard reel={reel} onNavigate={handleNavigate} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+type InstagramSectionProps = {
+	handle?: string;
+	profileUrl?: string;
+	posts?: Post[];
 };
 
-export default MyrklsProductReelsSection;
+// Tile geometry, measured in the reference collage's own coordinate space
+// (531 x 327). Positions are converted to percentages when rendered.
+const W = 531;
+const H = 327;
+const TILES = [
+	{ x: 0, y: 31, w: 164, h: 130 },
+	{ x: 169, y: 0, w: 94, h: 62 },
+	{ x: 169, y: 67, w: 94, h: 94 },
+	{ x: 269, y: 34, w: 127, h: 127 },
+	{ x: 401, y: 67, w: 94, h: 94 },
+	{ x: 37, y: 167, w: 93, h: 93 },
+	{ x: 136, y: 167, w: 127, h: 127 },
+	{ x: 269, y: 167, w: 93, h: 93 },
+	{ x: 269, y: 266, w: 93, h: 61 },
+	{ x: 368, y: 167, w: 163, h: 130 },
+];
+
+const DEFAULT_POSTS: Post[] = [
+	{ src: "", label: "Instagram post 1", href: "#" },
+	{ src: "", label: "Instagram post 2", href: "#" },
+	{ src: "", label: "Instagram post 3", href: "#" },
+	{ src: "", label: "Instagram post 4", href: "#" },
+	{ src: "", label: "Instagram post 5", href: "#" },
+	{ src: "", label: "Instagram post 6", href: "#" },
+	{ src: "", label: "Instagram post 7", href: "#" },
+	{ src: "", label: "Instagram post 8", href: "#" },
+	{ src: "", label: "Instagram post 9", href: "#" },
+	{ src: "", label: "Instagram post 10", href: "#" },
+];
+
+function TileContent({ post }: { post: Post }) {
+	return (
+		<>
+			{/* No src attribute is rendered while the source is blank */}
+			<img
+				src={post.src || undefined}
+				alt=""
+				loading="lazy"
+				className="h-full w-full object-cover"
+			/>
+			<span
+				aria-hidden
+				className="absolute inset-0 flex items-center justify-center bg-black/40 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+			>
+				<Instagram className="h-6 w-6" strokeWidth={1.75} />
+			</span>
+		</>
+	);
+}
+
+const tileClass =
+	"group overflow-hidden bg-[#333] focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2";
+
+export function MyrklsProductReelsSection({
+	handle = "myrkls",
+	profileUrl = "https://www.instagram.com/",
+	posts = DEFAULT_POSTS,
+}: InstagramSectionProps) {
+	return (
+		<section className="font-inter w-full px-6 py-12 sm:px-10 lg:py-16">
+			<div className="mx-auto max-w-5xl">
+				<header className="mx-auto max-w-xl text-center">
+					<h2 className="text-2xl font-bold uppercase leading-[1.1] tracking-[-0.02em] text-[#111111] sm:text-3xl lg:text-4xl">
+						Follow along
+					</h2>
+					<p className="mt-3 text-sm leading-relaxed text-[#6b6b6b] lg:text-base">
+						Real routines, real skin. Tag{" "}
+						<span className="font-semibold text-[#111111]">
+							@{handle}
+						</span>{" "}
+						to be featured.
+					</p>
+				</header>
+
+				{/* Desktop: staggered collage */}
+				<div
+					className="relative mx-auto mt-8 hidden w-full max-w-[820px] md:block"
+					style={{ aspectRatio: `${W} / ${H}` }}
+				>
+					{TILES.map((t, i) => {
+						const post = posts[i];
+						if (!post) return null;
+						return (
+							<a
+								key={i}
+								href={post.href}
+								aria-label={post.label}
+								className={`${tileClass} absolute`}
+								style={{
+									left: `${(t.x / W) * 100}%`,
+									top: `${(t.y / H) * 100}%`,
+									width: `${(t.w / W) * 100}%`,
+									height: `${(t.h / H) * 100}%`,
+								}}
+							>
+								<TileContent post={post} />
+							</a>
+						);
+					})}
+				</div>
+
+				{/* Mobile: simple two-column grid */}
+				<div className="mt-8 grid grid-cols-2 gap-1.5 md:hidden">
+					{posts.slice(0, TILES.length).map((post, i) => (
+						<a
+							key={i}
+							href={post.href}
+							aria-label={post.label}
+							className={`${tileClass} relative aspect-square`}
+						>
+							<TileContent post={post} />
+						</a>
+					))}
+				</div>
+
+				<div className="mt-8 text-center">
+					<a
+						href={profileUrl}
+						className="inline-flex items-center gap-2.5 bg-[#111111] px-6 py-3 text-sm font-medium uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#2a2a2a] focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+					>
+						<Instagram
+							className="h-4 w-4"
+							strokeWidth={1.75}
+						/>
+						Follow @{handle}
+					</a>
+				</div>
+			</div>
+		</section>
+	);
+}

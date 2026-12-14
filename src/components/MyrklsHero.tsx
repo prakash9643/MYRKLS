@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { getHomepageHeroBanners } from '../shopify/content/services';
 import type { HomepageHeroBanner } from '../shopify/content/types';
 import { readShopifyConfig } from '../shopify/config';
@@ -36,7 +37,7 @@ const slides: SlideData[] = [
     ),
     supporting: 'Advanced active technologies. Precision formulation.',
     ctaText: 'Explore MYRKLS',
-    ctaLink: '#explore',
+    ctaLink: '#clinical-serums',
   },
   {
     id: 'incarnation-spheres',
@@ -51,7 +52,7 @@ const slides: SlideData[] = [
     ),
     supporting: 'Encapsulated cellular actives suspended in micro bio-spheres.',
     ctaText: 'Experience Incarnation',
-    ctaLink: '#incarnation-spheres',
+    ctaLink: '#product/incarnation',
   },
 ];
 
@@ -83,7 +84,15 @@ const mapContentSlide = (banner: HomepageHeroBanner): SlideData => ({
   overlayOpacity: banner.overlayOpacity,
 });
 
-export const MyrklsHero: React.FC = () => {
+interface MyrklsHeroProps {
+  onNavigateViewAll?: () => void;
+  onNavigateProduct?: (productId: string) => void;
+}
+
+export const MyrklsHero: React.FC<MyrklsHeroProps> = ({
+  onNavigateViewAll,
+  onNavigateProduct,
+}) => {
   const shopifyConfig = readShopifyConfig();
   const cmsResult = useShopifyQuery(
     'homepage-hero-banners',
@@ -153,7 +162,7 @@ export const MyrklsHero: React.FC = () => {
   return (
     <section
       aria-label="Hero Section"
-      className="w-full select-none"
+      className="w-full select-none px-4 pb-6 pt-5 sm:px-6 sm:pt-8 lg:px-8"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
@@ -162,27 +171,14 @@ export const MyrklsHero: React.FC = () => {
           Shopify hero content could not be loaded. The approved existing hero content is shown instead.
         </p>
       )}
-      <div className="w-full h-[580px] sm:h-[640px] md:h-[680px] lg:h-[740px] rounded-none overflow-hidden relative shadow-[0_12px_40px_rgba(11,23,16,0.12)] bg-[#07130B]">
-        {/* Cinematic Auto-Slide Background: Pristine Zero-Crop Cross-Dissolve */}
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[2rem] bg-[#1C2919] shadow-sm sm:aspect-[16/11] lg:aspect-[21/9]">
         <AnimatePresence initial={false}>
           <motion.div
             key={slide.id}
             initial={{ opacity: 0 }}
-            animate={{
-              opacity: 1,
-              transition: {
-                duration: 1.15,
-                ease: [0.25, 0.1, 0.25, 1.0],
-              },
-            }}
-            exit={{
-              opacity: 0,
-              transition: {
-                duration: 0.9,
-                ease: [0.25, 0.1, 0.25, 1.0],
-              },
-            }}
-            className="absolute inset-0 w-full h-full pointer-events-none transform-gpu overflow-hidden"
+            animate={{ opacity: 1, transition: { duration: 1.15, ease: [0.25, 0.1, 0.25, 1.0] } }}
+            exit={{ opacity: 0, transition: { duration: 0.9, ease: [0.25, 0.1, 0.25, 1.0] } }}
+            className="pointer-events-none absolute inset-0 h-full w-full transform-gpu overflow-hidden"
             style={{ willChange: 'opacity' }}
           >
             <picture>
@@ -190,7 +186,7 @@ export const MyrklsHero: React.FC = () => {
               <img
                 src={slide.image}
                 alt={slide.imageAlt}
-                className="w-full h-full object-cover object-center select-none"
+                className="h-full w-full select-none object-cover object-center"
                 draggable={false}
                 loading={safeSlideIndex === 0 ? 'eager' : 'lazy'}
                 decoding="async"
@@ -201,91 +197,134 @@ export const MyrklsHero: React.FC = () => {
           </motion.div>
         </AnimatePresence>
 
-        {/* Desktop left-side gradient: keeps center bottle 100% uncovered */}
         <div
-          className="hidden lg:block absolute inset-y-0 left-0 w-[460px] pointer-events-none z-10"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-[min(58%,640px)] lg:block"
           style={{
             background: slide.overlayColor
-              ? `linear-gradient(to right, ${colorWithOpacity(slide.overlayColor, slide.overlayOpacity ?? 75)} 0%, transparent 100%)`
-              : 'linear-gradient(to right, rgba(6, 14, 10, 0.82) 0%, rgba(6, 14, 10, 0.40) 65%, transparent 100%)',
+              ? 'linear-gradient(to right, ' + colorWithOpacity(slide.overlayColor, slide.overlayOpacity ?? 75) + ' 0%, transparent 100%)'
+              : 'linear-gradient(to right, rgba(6, 14, 10, 0.86) 0%, rgba(6, 14, 10, 0.38) 68%, transparent 100%)',
+          }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0 z-10 lg:hidden"
+          style={{
+            background: slide.overlayColor
+              ? 'linear-gradient(to top, ' + colorWithOpacity(slide.overlayColor, slide.overlayOpacity ?? 75) + ' 0%, transparent 100%)'
+              : 'linear-gradient(to top, rgba(6, 14, 10, 0.92) 0%, rgba(6, 14, 10, 0.48) 58%, rgba(6, 14, 10, 0.12) 100%)',
           }}
         />
 
-        {/* Mobile/Tablet ambient gradient: ensures 100% text readability */}
-        <div
-          className="lg:hidden absolute inset-0 pointer-events-none z-10"
-          style={{
-            background: slide.overlayColor
-              ? `linear-gradient(to top, ${colorWithOpacity(slide.overlayColor, slide.overlayOpacity ?? 75)} 0%, transparent 100%)`
-              : 'linear-gradient(to top, rgba(6, 14, 10, 0.92) 0%, rgba(6, 14, 10, 0.55) 55%, rgba(6, 14, 10, 0.25) 100%)',
-          }}
-        />
-
-        {/* Hero Content - Vertically centered on desktop, comfortably positioned on mobile */}
-        <div className="absolute left-6 right-6 sm:left-10 sm:right-10 md:left-[48px] md:right-auto top-1/2 -translate-y-1/2 max-w-[480px] z-20">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={slide.id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {/* Eyebrow */}
-              <motion.p
-                initial={{ opacity: 0, letterSpacing: '0.22em' }}
-                animate={{ opacity: 1, letterSpacing: '0.18em' }}
-                transition={{ duration: 0.6 }}
-                className="text-[10px] sm:text-[11px] font-medium tracking-[0.18em] text-[#A5CBAE] uppercase mb-3 sm:mb-4 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]"
-              >
-                {slide.eyebrow}
-              </motion.p>
-
-              {/* Headline */}
-              <h1
-                style={slide.textColor ? { color: slide.textColor } : undefined}
-                className="whitespace-pre-line text-[27px] sm:text-[34px] md:text-[38px] lg:text-[43px] font-normal text-white leading-[1.14] tracking-[-0.035em] mb-3 sm:mb-4 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
-              >
-                {slide.headline}
-              </h1>
-
-              {/* Supporting line */}
-              <p
-                style={slide.textColor ? { color: slide.textColor } : undefined}
-                className="text-[13.5px] sm:text-[15px] lg:text-[16px] font-normal text-[#D2E2D6] leading-relaxed mb-6 sm:mb-7 max-w-[420px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
-              >
-                {slide.supporting}
-              </p>
-
-              {/* CTA Button */}
-              <div>
-                {slide.ctaText && slide.ctaLink && (
-                  <a
-                    href={slide.ctaLink}
-                    className="inline-flex items-center justify-center h-[42px] sm:h-[46px] px-[22px] sm:px-[28px] rounded-none bg-[#111111] text-white text-[12.5px] sm:text-[13.5px] font-medium tracking-tight hover:bg-[#FF5A2A] transition-all duration-200 shadow-[0_4px_20px_rgba(0,0,0,0.25)] gap-2 group focus:outline-none focus:ring-2 focus:ring-[#FF5A2A] focus:ring-offset-2"
-                  >
-                    <span>{slide.ctaText}</span>
-                    <span className="text-[15px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
-                      →
-                    </span>
-                  </a>
-                )}
-              </div>
-            </motion.div>
-          </AnimatePresence>
+        <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
+          <span className="flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-medium text-gray-800 shadow-sm backdrop-blur-sm sm:px-3 sm:text-[11px]">
+            Skin science <Sparkles className="h-3 w-3" strokeWidth={1.5} />
+          </span>
         </div>
 
-        {/* Subtle Minimalist Slide Indicators (Hidden on mobile for pure clean visual) */}
-        <div className="hidden sm:flex absolute right-6 bottom-6 md:right-[48px] md:bottom-[48px] items-center gap-2 z-20 pointer-events-none select-none">
-          {slides.map((_, idx) => (
+        <div className="absolute inset-x-0 bottom-0 z-20 p-5 sm:p-8 lg:p-10">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-xl">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={slide.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <p className="mb-2 text-[9px] font-medium uppercase tracking-[0.16em] text-[#D2E2D6] drop-shadow-sm sm:mb-3 sm:text-[10px]">
+                    {slide.eyebrow}
+                  </p>
+                  <h1
+                    style={slide.textColor ? { color: slide.textColor } : undefined}
+                    className="mb-2 max-w-[620px] whitespace-pre-line font-sans text-[25px] font-medium leading-[1.1] tracking-[-0.035em] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)] sm:mb-3 sm:text-[30px] md:text-4xl lg:text-[42px]"
+                  >
+                    {slide.headline}
+                  </h1>
+                  <p
+                    style={slide.textColor ? { color: slide.textColor } : undefined}
+                    className="mb-4 max-w-[420px] text-xs leading-relaxed text-white/85 drop-shadow-sm sm:mb-5 sm:text-sm"
+                  >
+                    {slide.supporting}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {slide.ctaText && slide.ctaLink && (
+                      <a
+                        href={slide.ctaLink}
+                        className="group relative inline-flex items-center gap-1.5 rounded-full bg-gray-900 py-1.5 pl-1.5 pr-4 text-xs font-medium text-white shadow-md transition-transform hover:scale-[1.02] sm:pr-5 sm:text-[13px]"
+                      >
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-gray-900 sm:h-8 sm:w-8">
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
+                        </span>
+                        {slide.ctaText}
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onNavigateViewAll) {
+                          onNavigateViewAll();
+                        } else {
+                          window.location.hash = '#all-products';
+                        }
+                      }}
+                      className="rounded-full bg-white px-5 py-2.5 text-xs font-medium text-gray-900 shadow-md transition-transform hover:scale-[1.02] sm:px-6 sm:py-2.5 sm:text-[13px]"
+                    >
+                      Shop all
+                    </button>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="hidden flex-col gap-3 lg:flex lg:w-64 lg:shrink-0">
+              <div className="rounded-2xl bg-white/25 p-3.5 text-white shadow-md backdrop-blur-sm sm:p-4">
+                <p className="font-sans text-base font-medium sm:text-lg">Made for your ritual</p>
+                <p className="mt-1 text-[11px] leading-snug text-white/80 sm:text-xs">
+                  Precision formulation, considered for everyday skin care.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onNavigateProduct) {
+                    onNavigateProduct('incarnation');
+                  } else {
+                    window.location.hash = '#product/incarnation';
+                  }
+                }}
+                className="group overflow-hidden rounded-2xl bg-white text-left shadow-md transition-transform hover:scale-[1.01]"
+              >
+                <div className="relative aspect-[5/3] w-full bg-[#E8EDE2]">
+                  <img
+                    src="/myrkls-prod-incarnation-dew.webp"
+                    alt="MYRKLS Incarnation skin renewal serum"
+                    className="absolute inset-0 h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2 p-2.5 sm:p-3">
+                  <span>
+                    <span className="block text-[8px] font-semibold uppercase tracking-[0.16em] text-gray-400">Featured formulation</span>
+                    <span className="mt-0.5 block text-xs font-medium text-gray-900">Incarnation</span>
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform group-hover:translate-x-1" />
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="pointer-events-none absolute bottom-5 right-5 z-20 hidden items-center gap-2 select-none sm:flex lg:bottom-8 lg:right-10">
+          {activeSlides.map((_, index) => (
             <div
-              key={idx}
-              className={`h-[2px] transition-all duration-500 rounded-none ${
-                safeSlideIndex === idx ? 'w-7 bg-white' : 'w-2.5 bg-white/35'
-              }`}
+              key={index}
+              className={'h-[2px] rounded-full transition-all duration-500 ' + (
+                safeSlideIndex === index ? 'w-7 bg-white' : 'w-2.5 bg-white/40'
+              )}
             />
           ))}
-          <span className="text-[10.5px] sm:text-[11.5px] font-sans font-semibold tracking-wider text-white/70 ml-1.5">
+          <span className="ml-1.5 text-[11px] font-semibold tracking-wider text-white/75">
             0{safeSlideIndex + 1} / 0{totalSlides}
           </span>
         </div>

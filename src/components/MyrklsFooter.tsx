@@ -7,6 +7,7 @@ export interface MyrklsFooterProps {
   onNavigateViewAll?: () => void;
   onNavigateHome?: () => void;
   onNavigateProduct?: (productId: string) => void;
+  onNavigateOurScience?: () => void;
   onNavigateAboutUs?: () => void;
   onNavigateContactUs?: () => void;
   onNavigateTerms?: () => void;
@@ -18,6 +19,7 @@ export interface MyrklsFooterProps {
 export const MyrklsFooter: React.FC<MyrklsFooterProps> = ({
   onNavigateViewAll,
   onNavigateHome,
+  onNavigateOurScience,
   onNavigateAboutUs,
   onNavigateContactUs,
   onNavigateTerms,
@@ -79,6 +81,16 @@ export const MyrklsFooter: React.FC<MyrklsFooterProps> = ({
       window.location.hash = '#all-products';
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOurScienceClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (onNavigateOurScience) {
+      onNavigateOurScience();
+    } else {
+      window.location.hash = '#our-science';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleAboutUsClick = (e: React.MouseEvent) => {
@@ -145,14 +157,14 @@ export const MyrklsFooter: React.FC<MyrklsFooterProps> = ({
     <footer
       id="contact-us"
       aria-label="MYRKLS Footer — Advanced Global Skin Science"
-      className="relative w-full text-white overflow-hidden rounded-none select-none border-t border-[#E8E5E0] bg-[#0A160D] scroll-mt-24"
+      className="relative w-full overflow-hidden border-t border-[#DFE0DA] bg-[#F4F0E5] text-[#1C2919] scroll-mt-24"
     >
       <div id="myrkls-footer" className="sr-only" />
 
       {/* ======================================================== */}
       {/* BACKGROUND: FOREST-GREEN GRADIENT & ATMOSPHERIC LAYERS   */}
       {/* ======================================================== */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
+      <div className="absolute inset-0 z-0 pointer-events-none hidden">
         <img
           src="/myrkls-footer-bg.webp"
           alt="MYRKLS Futuristic Architectural Laboratory Stage"
@@ -174,7 +186,7 @@ export const MyrklsFooter: React.FC<MyrklsFooterProps> = ({
       {/* ======================================================== */}
       {/* FOREGROUND CONTENT CONTAINER                             */}
       {/* ======================================================== */}
-      <div className="relative z-10 w-full max-w-[1320px] mx-auto">
+      <div className="hidden">
 
         {/* ======================================================== */}
         {/* MOBILE FOOTER (< 768px / md:hidden)                      */}
@@ -532,6 +544,83 @@ export const MyrklsFooter: React.FC<MyrklsFooterProps> = ({
 
         </div>
 
+      </div>
+
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pt-10 sm:px-6 sm:pt-12 lg:px-8">
+        <div className="pointer-events-none absolute -left-24 top-0 -z-10 h-64 w-64 rounded-full bg-[#5B6546]/10 blur-[90px]" />
+        <div className="pointer-events-none absolute -right-20 top-16 -z-10 h-56 w-56 rounded-full bg-[#FF5A1F]/10 blur-[90px]" />
+
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 border-b border-[#DFE0DA] pb-8 md:grid-cols-12 md:gap-x-8">
+          <div className="col-span-2 md:col-span-4">
+            <a href="#home" onClick={handleHomeClick} aria-label="MYRKLS home" className="inline-block">
+              <img src="/myrkls-logo-black.png" alt="MYRKLS" className="h-8 w-auto object-contain" />
+            </a>
+            <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#495447]">
+              Advanced skincare, powered by global ingredient innovation.
+            </p>
+            <div className="mt-5 flex items-center gap-4">
+              {[
+                { name: 'Instagram', icon: Instagram },
+                { name: 'Facebook', icon: Facebook },
+                { name: 'YouTube', icon: Youtube },
+                { name: 'LinkedIn', icon: Linkedin },
+                { name: 'X (Twitter)', icon: Twitter },
+              ].map((social) => {
+                const Icon = social.icon;
+                return (
+                  <a key={social.name} href="#" onClick={(e) => e.preventDefault()} aria-label={`MYRKLS on ${social.name}`} title={`${social.name} — Official profile coming soon`} className="text-[#65705F] transition-colors hover:text-[#FF5A1F]">
+                    <Icon className="h-[18px] w-[18px]" />
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="md:col-span-2">
+            <h3 className="text-sm font-semibold text-[#1C2919]">Explore</h3>
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm text-[#65705F]">
+              <li><a href="#home" onClick={handleHomeClick} className="transition-colors hover:text-[#FF5A1F]">Home</a></li>
+              <li><a href="#all-products" onClick={handleOurProductsClick} className="transition-colors hover:text-[#FF5A1F]">Our Products</a></li>
+              <li><a href="#about-us" onClick={handleAboutUsClick} className="transition-colors hover:text-[#FF5A1F]">About Us</a></li>
+              <li><a href="#our-science" onClick={handleOurScienceClick} className="transition-colors hover:text-[#FF5A1F]">Our Science</a></li>
+              <li><a href="#contact-us" onClick={handleContactUsClick} className="transition-colors hover:text-[#FF5A1F]">Contact Us</a></li>
+            </ul>
+          </div>
+
+          <div className="md:col-span-2">
+            <h3 className="text-sm font-semibold text-[#1C2919]">Support</h3>
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm text-[#65705F]">
+              <li><a href="#good-to-know" className="transition-colors hover:text-[#FF5A1F]">FAQs</a></li>
+              <li><a href="#shipping-policy" onClick={handleShippingClick} className="transition-colors hover:text-[#FF5A1F]">Shipping</a></li>
+              <li><a href="#returns-refunds" onClick={handleReturnsClick} className="transition-colors hover:text-[#FF5A1F]">Returns</a></li>
+              <li><button type="button" onClick={openPreferences} className="text-left transition-colors hover:text-[#FF5A1F]">Cookie preferences</button></li>
+            </ul>
+          </div>
+
+          <div className="col-span-2 md:col-span-4">
+            <h3 className="text-sm font-semibold text-[#1C2919]">The MYRKLS journal</h3>
+            <div className="mt-4 grid h-36 grid-cols-2 grid-rows-2 gap-2 sm:h-40">
+              <div className="row-span-2 overflow-hidden rounded-lg ring-1 ring-[#1C2919]/5">
+                <img src="/girl.png" alt="Skincare ritual" loading="lazy" decoding="async" className="h-full w-full object-cover object-center" />
+              </div>
+              <div className="overflow-hidden rounded-lg ring-1 ring-[#1C2919]/5">
+                <img src="/myrkls-sec5-bg-wave.webp" alt="MYRKLS science and formulation" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+              </div>
+              <div className="overflow-hidden rounded-lg ring-1 ring-[#1C2919]/5">
+                <img src="/myrkls-footer-bg.webp" alt="MYRKLS laboratory" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col-reverse items-center justify-between gap-4 py-5 text-center sm:flex-row sm:text-left">
+          <p className="text-xs text-[#7C846B]">© {new Date().getFullYear()} MYRKLS. All rights reserved.</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-[#65705F]">
+            <a href="#privacy-policy" onClick={handlePrivacyClick} className="transition-colors hover:text-[#FF5A1F]">Privacy</a>
+            <a href="#terms" onClick={handleTermsClick} className="transition-colors hover:text-[#FF5A1F]">Terms</a>
+            <a href="https://launchveda.com" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-[#FF5A1F]">Designed by Launchveda</a>
+          </div>
+        </div>
       </div>
 
       {/* ======================================================== */}
